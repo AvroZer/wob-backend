@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_URI")
+}
+
+model User {
+  id String @id @default(ulid())
+
+  username String  @unique
+  email    String  @unique
+  password String
+  avatar   String?
+
+  isEmailVerified Boolean @default(false) @map("is_email_verified")
+
+  tokens   Token[]
+  comments Comment[]
+  role     UserRole  @default(USER)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model News {
+  id String @id @default(ulid())
+
+  title       String  @unique
+  slug        String  @unique
+  annotation  String
+  description String
+  image       String
+  isPub       Boolean @default(false) @map("is_pub")
+
+  views Int @default(0)
+
+  category   Category? @relation(fields: [categoryId], references: [id])
+  categoryId String?   @map("category_id")
+
+  comments Comment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("news")
+}
+
+model Comment {
+  id String @id @default(ulid())
+
+  text String
+
+  parentId String?   @map("parent_id")
+  parent   Comment?  @relation("Reply", fields: [parentId], references: [id])
+  children Comment[] @relation("Reply")
+
+  news     News?   @relation(fields: [newsSlug], references: [slug], onDelete: Cascade)
+  newsSlug String? @map("news_slug")
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String? @map("user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("comments")
+}
+
+model Category {
+  id String @id @default(ulid())
+
+  title       String @unique
+  slug        String @unique
+  description String
+  image       String
+
+  news News[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model Books {
+  id String @id @default(ulid())
+
+  book    String
+  preview String
+  title   String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("books")
+}
+
+model Archive {
+  id String @id @default(ulid())
+
+  image String
+  title String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("archive")
+}
+
+model Gallery {
+  id String @id @default(ulid())
+
+  image String
+  title String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("gallery")
+}
+
+model Token {
+  id String @id @default(uuid())
+
+  token     String    @unique
+  type      TokenType
+  expiresIn DateTime  @map("expires_in")
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String? @map("user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("tokens")
+}
+
+model File {
+  id String @id @default(ulid())
+
+  url String @unique
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("file")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum TokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
